@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title> Movie Reviews</title>
+  <meta name="description" content="CineScope is a clean, animated movie review website with videos, images, and interactive ratings." />
+
+  <!-- Inline CSS -->
+  <style>
+    :root{
+      --bg:#0f1220;
+      --panel:#171a2b;
+      --accent:#ff4757;
+      --accent-2:#1e90ff;
+      --text:#e8ecf1;
+      --muted:#a9b3c1;
+      --star:#ffd166;
+      --success:#2ed573;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif}
+    a{color:inherit;text-decoration:none}
+    img{max-width:100%;display:block}
+    /* Layout */
+    header{
+      position:sticky;top:0;z-index:50;
+      backdrop-filter:saturate(1.2) blur(8px);
+      background:linear-gradient(180deg,rgba(15,18,32,.85),rgba(15,18,32,.65));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .nav{
+      max-width:1100px;margin:0 auto;padding:12px 20px;
+      display:flex;align-items:center;gap:16px;
+    }
+    .brand{
+      display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.4px
+    }
+    .brand .logo{
+      width:34px;height:34px;border-radius:8px;
+      background:conic-gradient(from 180deg,var(--accent),var(--accent-2));
+      box-shadow:0 6px 18px rgba(30,144,255,.35);
+    }
+    .nav a{padding:8px 12px;border-radius:8px;color:var(--muted)}
+    .nav a.active,.nav a:hover{color:var(--text);background:rgba(255,255,255,.06)}
+    .nav .spacer{flex:1}
+    .btn{
+      padding:10px 14px;border-radius:10px;background:var(--accent);color:white;font-weight:600;border:none;cursor:pointer
+    }
+    .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,.15)}
+    /* Hero */
+    .hero{
+      position:relative;overflow:hidden;
+      background:radial-gradient(1200px 400px at 10% 0%,rgba(30,144,255,.25),transparent),
+                 radial-gradient(900px 300px at 90% 10%,rgba(255,71,87,.25),transparent);
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .hero-inner{max-width:1100px;margin:0 auto;padding:60px 20px 40px;display:grid;grid-template-columns:1.2fr .8fr;gap:24px}
+    .hero h1{font-size:clamp(28px,4vw,44px);margin:0 0 10px}
+    .hero p{color:var(--muted);margin:0 0 18px}
+    .hero .stats{display:flex;gap:18px;margin-top:16px}
+    .stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);padding:12px 14px;border-radius:12px}
+    .stat b{display:block;font-size:20px}
+    .hero .preview{
+      position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.08);
+      box-shadow:0 20px 40px rgba(0,0,0,.35)
+    }
+    .preview img{height:100%;object-fit:cover}
+    .play{
+      position:absolute;inset:auto auto 16px 16px;display:flex;align-items:center;gap:10px;
+      background:rgba(0,0,0,.55);color:white;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);cursor:pointer
+    }
+    .play .dot{width:10px;height:10px;border-radius:50%;background:var(--success);box-shadow:0 0 10px var(--success)}
+    /* Sections */
+    section{max-width:1100px;margin:0 auto;padding:40px 20px}
+    h2{margin:0 0 16px;font-size:clamp(22px,3vw,32px)}
+    .muted{color:var(--muted)}
+    /* Cards */
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+    @media (max-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}.hero-inner{grid-template-columns:1fr}}
+    @media (max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:480px){.grid{grid-template-columns:1fr}}
+    .card{
+      background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;
+      transition:transform .25s ease, box-shadow .25s ease
+    }
+    .card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(0,0,0,.35)}
+    .poster{aspect-ratio:16/9;background:#0b0d18;position:relative}
+    .poster img{width:100%;height:100%;object-fit:cover}
+    .badge{
+      position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;padding:6px 10px;border-radius:999px;font-size:12px;border:1px solid rgba(255,255,255,.2)
+    }
+    .card-body{padding:12px 14px}
+    .title{font-weight:700;margin-bottom:6px}
+    .meta{display:flex;gap:10px;color:var(--muted);font-size:13px}
+    .stars{display:flex;gap:4px;margin-top:10px}
+    .star{font-size:18px;color:#555;cursor:pointer;transition:transform .15s}
+    .star.active{color:var(--star)}
+    .star:hover{transform:scale(1.2)}
+    .actions{display:flex;gap:8px;margin-top:12px}
+    /* Gallery */
+    .gallery{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+    @media (max-width:900px){.gallery{grid-template-columns:repeat(4,1fr)}}
+    @media (max-width:600px){.gallery{grid-template-columns:repeat(3,1fr)}}
+    .thumb{
+      position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);
+      transform:translateZ(0)
+    }
+    .thumb::after{
+      content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent,rgba(0,0,0,.35));
+      opacity:0;transition:opacity .25s
+    }
+    .thumb:hover::after{opacity:1}
+    .thumb span{
+      position:absolute;bottom:8px;left:10px;color:#fff;font-size:12px;background:rgba(0,0,0,.55);
+      padding:6px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.2)
+    }
+    /* About */
+    .about{
+      display:grid;grid-template-columns:1.1fr .9fr;gap:24px
+    }
+    @media (max-width:900px){.about{grid-template-columns:1fr}}
+    .about .panel{
+      background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px
+    }
+    .timeline{display:grid;gap:12px}
+    .timeline .item{display:grid;grid-template-columns:80px 1fr;gap:12px;align-items:start}
+    .pill{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);padding:8px 10px;border-radius:999px;font-size:12px;color:var(--muted)}
+    /* Footer */
+    footer{border-top:1px solid rgba(255,255,255,.06);padding:24px 20px;color:var(--muted);text-align:center}
+    /* Modal video */
+    .modal{
+      position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:20px;z-index:100
+    }
+    .modal.open{display:flex}
+    .modal .box{
+      width:min(900px,95vw);aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.15);
+      box-shadow:0 30px 60px rgba(0,0,0,.5)
+    }
+    /* Animations */
+    @keyframes floaty{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+    .floaty{animation:floaty 6s ease-in-out infinite}
+    .pulse{box-shadow:0 0 0 0 rgba(46,213,115,.6);animation:pulse 2.4s infinite}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,213,115,.6)}70%{box-shadow:0 0 0 18px rgba(46,213,115,0)}100%{box-shadow:0 0 0 0 rgba(46,213,115,0)}}
+    /* Search */
+    .searchbar{display:flex;gap:10px;margin-top:10px}
+    .input{
+      flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);
+      background:rgba(255,255,255,.06);color:var(--text)
+    }
+    .filter{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .chip{padding:8px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.15);color:var(--muted);cursor:pointer}
+    .chip.active{color:white;background:rgba(255,255,255,.08)}
+  </style>
+</head>
+<body>
+
+  <!-- Header / Navigation -->
+  <header>
+    <nav class="nav">
+      <div class="brand">
+        <div class="logo floaty" aria-hidden="true"></div>
+        <span>MOVIE REVIEW</span>
+      </div>
+      <a href="#home" class="active">Home</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#gallery">Images</a>
+      <a href="#videos">Videos</a>
+      <a href="#about">About</a>
+      <div class="spacer"></div>
+      <button class="btn secondary" id="themeBtn" aria-label="Toggle theme">Toggle theme</button>
+      <button class="btn" id="subscribeBtn">Subscribe</button>
+    </nav>
+  </header>
+
+  <!-- Hero -->
+  <section id="home" class="hero">
+    <div class="hero-inner">
+      <div>
+        <h1>Fresh takes on films—no fluff, just feeling.</h1>
+        <p>Discover concise, honest reviews, curated galleries, and bite-sized video breakdowns. Rate what you watch and build your personal list.</p>
+        <div class="searchbar">
+          <input class="input" id="searchInput" placeholder="Search movies, directors, or genres…" />
+          <button class="btn" id="searchBtn">Search</button>
+        </div>
+        <div class="filter" id="filterChips" aria-label="Quick filters">
+          <button class="chip active" data-genre="All">All</button>
+          <button class="chip" data-genre="Action">Action</button>
+          <button class="chip" data-genre="Drama">Drama</button>
+          <button class="chip" data-genre="Sci‑Fi">Sci‑Fi</button>
+          <button class="chip" data-genre="Animation">Animation</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="statMovies">0</b><span class="muted">Movies</span></div>
+          <div class="stat"><b id="statReviews">0</b><span class="muted">Reviews</span></div>
+          <div class="stat"><b id="statAvg">—</b><span class="muted">Avg. Rating</span></div>
+        </div>
+      </div>
+      <div class="preview">
+        <img src="https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?q=80&w=1600&auto=format&fit=crop" alt="Cinema seats" />
+        <button class="play pulse" id="openTrailer">
+          <div class="dot" aria-hidden="true"></div>
+          Watch trailer
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Reviews -->
+  <section id="reviews">
+    <h2>Latest reviews</h2>
+    <p class="muted">Tap stars to rate. Your ratings are saved locally.</p>
+    <div class="grid" id="reviewGrid" aria-live="polite"></div>
+  </section>
+
+  <!-- Image gallery -->
+  <section id="gallery">
+    <h2>Image gallery</h2>
+    <p class="muted">Stills and posters from featured films.</p>
+    <div class="gallery">
+      <a class="thumb" href="https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?q=80&w=1200&auto=format&fit=crop" target="_blank" rel="noopener">
+        <img src="https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?q=80&w=600&auto=format&fit=crop" alt="Projector beam" />
+        <span>Projection</span>
+      </a>
+      <a class="thumb" href="https://images.unsplash.com/photo-1512427691650-1f0b88f0c8d1?q=80&w=1200&auto=format&fit=crop" target="_blank" rel="noopener">
+        <img src="https://images.unsplash.com/photo-1512427691650-1f0b88f0c8d1?q=80&w=600&auto=format&fit=crop" alt="Film reel" />
+        <span>Reel</span>
+      </a>
+      <a class="thumb" href="https://images.unsplash.com/photo-1517602302552-471fe67acf66?q=80&w=1200&auto=format&fit=crop" target="_blank" rel="noopener">
+        <img src="https://images.unsplash.com/photo-1517602302552-471fe67acf66?q=80&w=600&auto=format&fit=crop" alt="Cinema hallway" />
+        <span>Hallway</span>
+      </a>
+      <a class="thumb" href="https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?q=80&w=1200&auto=format&fit=crop" target="_blank" rel="noopener">
+        <img src="https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?q=80&w=600&auto=format&fit=crop" alt="Seats" />
+        <span>Seats</span>
+      </a>
+      <a class="thumb" href="https://images.unsplash.com/photo-1517602302552-471fe67acf66?q=80&w=1200&auto=format&fit=crop" target="_blank" rel="noopener">
+        <img src="https://images.unsplash.com/photo-1517602302552-471fe67acf66?q=80&w=600&auto=format&fit=crop" alt="Neon" />
+        <span>Neon</span>
+      </a>
+      <a class="thumb" href="https://images.unsplash.com/photo-1512427691650-1f0b88f0c8d1?q=80&w=1200&auto=format&fit=crop" target="_blank" rel="noopener">
+        <img src="https://images.unsplash.com/photo-1512427691650-1f0b88f0c8d1?q=80&w=600&auto=format&fit=crop" alt="Vintage reel" />
+        <span>Vintage</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Videos -->
+  <section id="videos">
+    <h2>Video breakdowns</h2>
+    <p class="muted">Short-form analysis and trailers.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="poster">
+          <iframe width="100%" height="100%" src="https://www.youtube.com/embed/EXeTwQWrcwY" title="Trailer" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <span class="badge">Trailer</span>
+        </div>
+        <div class="card-body">
+          <div class="title">The Dark Knight</div>
+          <div class="meta"><span>2008</span><span>Action</span><span>2m 31s</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="poster">
+          <iframe width="100%" height="100%" src="https://www.youtube.com/embed/YoHD9XEInc0" title="Trailer" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <span class="badge">Trailer</span>
+        </div>
+        <div class="card-body">
+          <div class="title">Inception</div>
+          <div class="meta"><span>2010</span><span>Sci‑Fi</span><span>2m 24s</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="poster">
+          <iframe width="100%" height="100%" src="https://www.youtube.com/embed/6hB3S9bIaco" title="Trailer" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <span class="badge">Trailer</span>
+        </div>
+        <div class="card-body">
+          <div class="title">The Shawshank Redemption</div>
+          <div class="meta"><span>1994</span><span>Drama</span><span>2m 12s</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="poster">
+          <iframe width="100%" height="100%" src="https://www.youtube.com/embed/2LqzF5WauAw" title="Trailer" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          <span class="badge">Trailer</span>
+        </div>
+        <div class="card-body">
+          <div class="title">Spider‑Verse</div>
+          <div class="meta"><span>2018</span><span>Animation</span><span>2m 42s</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="about">
+    <h2>About CineScope</h2>
+    <div class="about">
+      <div class="panel">
+        <p>CineScope is a minimalist, fast movie review site built with pure HTML, CSS, and JavaScript—no frameworks. It focuses on clarity, speed, and a touch of playful animation.</p>
+        <p class="muted">Built for learners and film lovers who want clean UI, quick ratings, and a gallery that feels alive.</p>
+        <div class="timeline">
+          <div class="item">
+            <div class="pill">2024 →</div>
+            <div>
+              <b>Concept</b>
+              <p class="muted">Sketches, color tests, and component library.</p>
+            </div>
+          </div>
+          <div class="item">
+            <div class="pill">2025 →</div>
+            <div>
+              <b>Public beta</b>
+              <p class="muted">Local ratings, search, and responsive layout.</p>
+            </div>
+          </div>
+          <div class="item">
+            <div class="pill">Next</div>
+            <div>
+              <b>Accounts & lists</b>
+              <p class="muted">Sync ratings, watchlists, and comments.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 style="margin-top:0">FAQ</h3>
+        <p><b>Is this open source?</b> Yes—copy, remix, and learn.</p>
+        <p><b>Can I add my own movies?</b> Edit the <code>movies</code> array below.</p>
+        <p><b>Where are ratings stored?</b> In your browser via <code>localStorage</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    © <span id="year"></span> CineScope. Made with care and caffeine.
+  </footer>
+
+  <!-- Trailer modal -->
+  <div class="modal" id="modal">
+    <div class="box">
+      <iframe id="modalFrame" width="100%" height="100%" src="" title="Trailer" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <!-- Inline JavaScript -->
+  <script>
+    // Sample data (edit freely)
+    const movies = [
+      {
+        id:"inception",
+        title:"Inception",
+        year:2010,
+        genre:"Sci‑Fi",
+        poster:"https://images.unsplash.com/photo-1529101091764-c3526daf38fe?q=80&w=1200&auto=format&fit=crop",
+        blurb:"A layered heist through dreams—precision, heart, and a hallway that refuses gravity.",
+        trailer:"https://www.youtube.com/embed/YoHD9XEInc0"
+      },
+      {
+        id:"darkknight",
+        title:"The Dark Knight",
+        year:2008,
+        genre:"Action",
+        poster:"https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1200&auto=format&fit=crop",
+        blurb:"Chaos meets order in a city that mirrors us—sharp writing and a villain that lingers.",
+        trailer:"https://www.youtube.com/embed/EXeTwQWrcwY"
+      },
+      {
+        id:"shawshank",
+        title:"Shawshank Redemption",
+        year:1994,
+        genre:"Drama",
+        poster:"https://images.unsplash.com/photo-1526318472351-c75fcf070305?q=80&w=1200&auto=format&fit=crop",
+        blurb:"Hope chisels through stone—quiet power, perfect pacing, and a sunrise worth waiting for.",
+        trailer:"https://www.youtube.com/embed/6hB3S9bIaco"
+      },
+      {
+        id:"spiderverse",
+        title:"Spider‑Man: Into the Spider‑Verse",
+        year:2018,
+        genre:"Animation",
+        poster:"https://images.unsplash.com/photo-1542273917363-3b1817f69a2d?q=80&w=1200&auto=format&fit=crop",
+        blurb:"A comic book bursts into motion—bold color, kinetic frames, and a beat that swings.",
+        trailer:"https://www.youtube.com/embed/g4Hbz2jLxvQ"
+      }
+    ];
+
+    // Utilities
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const storeKey = "cinescope_ratings";
+
+    const getRatings = () => JSON.parse(localStorage.getItem(storeKey) || "{}");
+    const setRating = (id, value) => {
+      const r = getRatings(); r[id] = value;
+      localStorage.setItem(storeKey, JSON.stringify(r));
+      updateStats();
+    };
+
+    // Render reviews
+    function renderReviews(list = movies){
+      const grid = $("#reviewGrid");
+      grid.innerHTML = "";
+      list.forEach(m => {
+        const rating = getRatings()[m.id] || 0;
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="poster">
+            <img src="${m.poster}" alt="${m.title} poster" />
+            <span class="badge">${m.genre}</span>
+          </div>
+          <div class="card-body">
+            <div class="title">${m.title}</div>
+            <div class="meta"><span>${m.year}</span><span>${m.genre}</span></div>
+            <p class="muted" style="margin:8px 0">${m.blurb}</p>
+            <div class="stars" aria-label="Rate ${m.title}">
+              ${[1,2,3,4,5].map(i => `<span class="star ${i<=rating?"active":""}" data-id="${m.id}" data-val="${i}">★</span>`).join("")}
+            </div>
+            <div class="actions">
+              <button class="btn secondary" data-watch="${m.trailer}">Watch trailer</button>
+              <button class="btn" data-save="${m.id}">Save</button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Stats
+    function updateStats(){
+      const ratings = getRatings();
+      const values = Object.values(ratings);
+      $("#statMovies").textContent = movies.length;
+      $("#statReviews").textContent = values.length;
+      const avg = values.length ? (values.reduce((a,b)=>a+b,0)/values.length).toFixed(1) : "—";
+      $("#statAvg").textContent = avg;
+    }
+
+    // Interactions
+    document.addEventListener("click", e => {
+      const star = e.target.closest(".star");
+      if(star){
+        setRating(star.dataset.id, Number(star.dataset.val));
+        renderReviews(filterCurrent());
+      }
+      const watch = e.target.closest("[data-watch]");
+      if(watch){
+        openModal(watch.dataset.watch);
+      }
+      const save = e.target.closest("[data-save]");
+      if(save){
+        save.classList.add("secondary");
+        save.textContent = "Saved";
+        save.disabled = true;
+      }
+      const chip = e.target.closest(".chip");
+      if(chip){
+        $$(".chip").forEach(c=>c.classList.remove("active"));
+        chip.classList.add("active");
+        renderReviews(filterCurrent());
+      }
+    });
+
+    // Search + filter
+    function filterCurrent(){
+      const q = $("#searchInput").value.trim().toLowerCase();
+      const genre = $(".chip.active").dataset.genre;
+      return movies.filter(m=>{
+        const matchesQ = !q || [m.title,m.genre,m.year.toString()].some(v=>String(v).toLowerCase().includes(q));
+        const matchesG = genre==="All" || m.genre===genre;
+        return matchesQ && matchesG;
+      });
+    }
+    $("#searchBtn").addEventListener("click", ()=> renderReviews(filterCurrent()));
+    $("#searchInput").addEventListener("input", ()=> renderReviews(filterCurrent()));
+
+    // Modal
+    const modal = $("#modal");
+    const modalFrame = $("#modalFrame");
+    function openModal(src){
+      modal.classList.add("open");
+      modalFrame.src = src + "?autoplay=1";
+    }
+    modal.addEventListener("click", e=>{
+      if(e.target===modal){
+        modal.classList.remove("open");
+        modalFrame.src = "";
+      }
+    });
+    $("#openTrailer").addEventListener("click", ()=> openModal("https://www.youtube.com/embed/YoHD9XEInc0"));
+
+    // Theme toggle (light/dark)
+    const themeBtn = $("#themeBtn");
+    const themeKey = "cinescope_theme";
+    function applyTheme(t){
+      if(t==="light"){
+        document.documentElement.style.setProperty("--bg","#f6f8fb");
+        document.documentElement.style.setProperty("--panel","#ffffff");
+        document.documentElement.style.setProperty("--text","#0f1220");
+        document.documentElement.style.setProperty("--muted","#4b5565");
+      }else{
+        document.documentElement.style.setProperty("--bg","#0f1220");
+        document.documentElement.style.setProperty("--panel","#171a2b");
+        document.documentElement.style.setProperty("--text","#e8ecf1");
+        document.documentElement.style.setProperty("--muted","#a9b3c1");
+      }
+    }
+    applyTheme(localStorage.getItem(themeKey) || "dark");
+    themeBtn.addEventListener("click", ()=>{
+      const next = (localStorage.getItem(themeKey) || "dark")==="dark" ? "light" : "dark";
+      localStorage.setItem(themeKey,next);
+      applyTheme(next);
+    });
+
+    // Subscribe (demo)
+    $("#subscribeBtn").addEventListener("click", ()=>{
+      const email = prompt("Enter your email to subscribe:");
+      if(!email) return;
+      const ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+      alert(ok ? "Subscribed! Welcome to CineScope." : "That email looks off. Try again.");
+    });
+
+    // Init
+    document.addEventListener("DOMContentLoaded", ()=>{
+      renderReviews(movies);
+      updateStats();
+      $("#year").textContent = new Date().getFullYear();
+    });
+  </script>
+</body>
+</html>
